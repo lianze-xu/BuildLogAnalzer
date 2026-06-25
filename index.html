@@ -1,0 +1,1442 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<title>Build Log Analyzer</title>
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+
+<style>
+    :root {
+        --apple-blue: #0071e3;
+        --apple-blue-hover: #0077ed;
+        --text-main: #1d1d1f;
+        --text-secondary: #6e6e73;
+        --bg-main: #f5f5f7;
+        --bg-card: rgba(255, 255, 255, 0.78);
+        --border: rgba(0, 0, 0, 0.08);
+        --shadow: 0 24px 60px rgba(0, 0, 0, 0.08);
+        --radius-xl: 32px;
+        --success-bg: rgba(52, 199, 89, 0.14);
+        --success-text: #1f8a3b;
+        --danger-bg: rgba(255, 59, 48, 0.12);
+        --danger-text: #b42318;
+    }
+
+    * {
+        box-sizing: border-box;
+    }
+
+    html {
+        scroll-behavior: smooth;
+    }
+
+    body {
+        margin: 0;
+        min-height: 100vh;
+        font-family:
+            -apple-system,
+            BlinkMacSystemFont,
+            "SF Pro Display",
+            "SF Pro Text",
+            "Segoe UI",
+            Roboto,
+            Helvetica,
+            Arial,
+            sans-serif;
+        background:
+            radial-gradient(circle at top left, rgba(0, 113, 227, 0.12), transparent 32%),
+            radial-gradient(circle at top right, rgba(90, 200, 250, 0.16), transparent 30%),
+            var(--bg-main);
+        color: var(--text-main);
+    }
+
+    button,
+    input,
+    select {
+        font-family: inherit;
+    }
+
+    .nav {
+        position: sticky;
+        top: 0;
+        z-index: 50;
+        backdrop-filter: blur(24px);
+        -webkit-backdrop-filter: blur(24px);
+        background: rgba(245, 245, 247, 0.72);
+        border-bottom: 1px solid var(--border);
+    }
+
+    .nav-inner {
+        max-width: 1180px;
+        margin: 0 auto;
+        padding: 14px 24px;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+    }
+
+    .brand {
+        font-size: 15px;
+        font-weight: 700;
+        letter-spacing: -0.02em;
+    }
+
+    .nav-actions {
+        display: flex;
+        gap: 10px;
+        align-items: center;
+    }
+
+    .nav-meta {
+        color: var(--text-secondary);
+        font-size: 13px;
+    }
+
+    .page {
+        display: none;
+    }
+
+    .page.active {
+        display: block;
+    }
+
+    .landing {
+        min-height: calc(100vh - 50px);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        padding: 48px 24px;
+    }
+
+    .landing-card {
+        width: 100%;
+        max-width: 760px;
+        padding: clamp(48px, 7vw, 86px);
+        text-align: center;
+        background: transparent;
+        border: none;
+        box-shadow: none;
+    }
+
+    .eyebrow {
+        color: var(--apple-blue);
+        font-size: 18px;
+        font-weight: 700;
+        margin-bottom: 18px;
+    }
+
+    h1 {
+        margin: 0;
+        font-size: clamp(54px, 8vw, 96px);
+        line-height: 0.95;
+        letter-spacing: -0.075em;
+        font-weight: 850;
+    }
+
+    .file-box {
+        max-width: 420px;
+        margin: 42px auto 0;
+    }
+
+    .file-input-wrapper {
+        position: relative;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        height: 58px;
+        padding: 0 28px;
+        border: 1px solid rgba(0, 0, 0, 0.12);
+        border-radius: 999px;
+        background: rgba(255, 255, 255, 0.74);
+        color: var(--text-main);
+        font-size: 17px;
+        font-weight: 700;
+        letter-spacing: -0.02em;
+        cursor: pointer;
+        transition: 0.22s ease;
+        backdrop-filter: blur(20px);
+        -webkit-backdrop-filter: blur(20px);
+    }
+
+    .file-input-wrapper:hover {
+        background: rgba(255, 255, 255, 0.94);
+        border-color: rgba(0, 113, 227, 0.36);
+        transform: translateY(-1px);
+    }
+
+    .file-input-wrapper.dragover {
+        background: rgba(0, 113, 227, 0.08);
+        border-color: var(--apple-blue);
+    }
+
+    .file-input-wrapper input[type="file"] {
+        position: absolute;
+        inset: 0;
+        opacity: 0;
+        cursor: pointer;
+    }
+
+    .selected-file {
+        margin-top: 14px;
+        color: var(--text-secondary);
+        font-size: 13px;
+        word-break: break-all;
+    }
+
+    .primary-btn {
+        appearance: none;
+        border: none;
+        margin-top: 26px;
+        background: var(--apple-blue);
+        color: #ffffff;
+        padding: 13px 30px;
+        min-width: 132px;
+        border-radius: 999px;
+        font-size: 16px;
+        font-weight: 700;
+        cursor: pointer;
+        transition: 0.22s ease;
+        box-shadow: 0 12px 28px rgba(0, 113, 227, 0.22);
+    }
+
+    .primary-btn:hover {
+        background: var(--apple-blue-hover);
+        transform: translateY(-1px);
+    }
+
+    .primary-btn:disabled {
+        opacity: 0.38;
+        cursor: not-allowed;
+        transform: none;
+        box-shadow: none;
+    }
+
+    .secondary-btn {
+        appearance: none;
+        border: 1px solid rgba(0, 0, 0, 0.12);
+        background: rgba(255, 255, 255, 0.78);
+        color: var(--text-main);
+        padding: 9px 16px;
+        border-radius: 999px;
+        font-size: 13px;
+        font-weight: 700;
+        cursor: pointer;
+        transition: 0.2s ease;
+    }
+
+    .secondary-btn:hover {
+        background: white;
+        transform: translateY(-1px);
+    }
+
+    .container {
+        max-width: 1180px;
+        margin: 0 auto;
+        padding: 48px 24px 70px;
+    }
+
+    .report-hero {
+        text-align: center;
+        margin-bottom: 34px;
+    }
+
+    .report-title {
+        margin: 0;
+        font-size: clamp(38px, 6vw, 72px);
+        line-height: 0.98;
+        letter-spacing: -0.065em;
+        font-weight: 800;
+    }
+
+    .report-subtitle {
+        max-width: 780px;
+        margin: 22px auto 0;
+        color: var(--text-secondary);
+        font-size: clamp(16px, 2vw, 22px);
+        line-height: 1.36;
+        letter-spacing: -0.02em;
+    }
+
+    .grid {
+        display: grid;
+        grid-template-columns: repeat(4, 1fr);
+        gap: 18px;
+        margin-bottom: 22px;
+    }
+
+    .card {
+        background: var(--bg-card);
+        border: 1px solid var(--border);
+        border-radius: var(--radius-xl);
+        box-shadow: var(--shadow);
+        backdrop-filter: blur(24px);
+        -webkit-backdrop-filter: blur(24px);
+    }
+
+    .metric {
+        padding: 24px;
+        min-height: 150px;
+    }
+
+    .metric-label {
+        color: var(--text-secondary);
+        font-size: 13px;
+        font-weight: 600;
+        margin-bottom: 16px;
+    }
+
+    .metric-value {
+        font-size: 31px;
+        font-weight: 800;
+        letter-spacing: -0.04em;
+    }
+
+    .metric-sub {
+        margin-top: 8px;
+        color: var(--text-secondary);
+        font-size: 13px;
+        word-break: break-all;
+    }
+
+    .status {
+        display: inline-flex;
+        align-items: center;
+        padding: 7px 12px;
+        border-radius: 999px;
+        font-size: 14px;
+        font-weight: 800;
+    }
+
+    .status.success {
+        background: var(--success-bg);
+        color: var(--success-text);
+    }
+
+    .status.failed,
+    .status.error {
+        background: var(--danger-bg);
+        color: var(--danger-text);
+    }
+
+    .status.unknown {
+        background: rgba(142, 142, 147, 0.16);
+        color: #555;
+    }
+
+    .chart-wide-card {
+        padding: 28px;
+        margin-bottom: 18px;
+    }
+
+    .chart-layout {
+        display: grid;
+        grid-template-columns: 390px 1fr;
+        gap: 34px;
+        align-items: center;
+    }
+
+    .section-title {
+        margin: 0 0 18px;
+        font-size: 26px;
+        letter-spacing: -0.04em;
+    }
+
+    .donut-box {
+        display: flex;
+        justify-content: center;
+        align-items: center;
+    }
+
+    .donut-svg {
+        width: 100%;
+        max-width: 360px;
+        height: auto;
+        filter: drop-shadow(0 20px 30px rgba(0, 0, 0, 0.08));
+    }
+
+    .donut-center-title {
+        font-size: 16px;
+        fill: #6e6e73;
+        font-weight: 600;
+    }
+
+    .donut-center-value {
+        font-size: 24px;
+        fill: #1d1d1f;
+        font-weight: 800;
+        letter-spacing: -0.04em;
+    }
+
+    .empty-chart {
+        width: 320px;
+        height: 320px;
+        border-radius: 50%;
+        border: 24px solid #e5e5e7;
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        color: var(--text-secondary);
+        text-align: center;
+        font-weight: 600;
+    }
+
+    .legend {
+        display: flex;
+        flex-direction: column;
+        gap: 10px;
+        max-height: 390px;
+        overflow: auto;
+        padding-right: 6px;
+    }
+
+    .legend-note {
+        color: var(--text-secondary);
+        font-size: 13px;
+        margin-bottom: 12px;
+    }
+
+    .legend-item {
+        display: grid;
+        grid-template-columns: 18px 42px minmax(120px, 1fr) auto auto;
+        gap: 10px;
+        align-items: center;
+        font-size: 14px;
+        color: var(--text-main);
+    }
+
+    .legend-index {
+        color: var(--text-secondary);
+        font-size: 12px;
+        font-variant-numeric: tabular-nums;
+    }
+
+    .legend-name {
+        overflow: hidden;
+        white-space: nowrap;
+        text-overflow: ellipsis;
+        font-weight: 650;
+    }
+
+    .legend-time,
+    .legend-percent {
+        color: var(--text-secondary);
+        font-variant-numeric: tabular-nums;
+    }
+
+    .dot {
+        width: 10px;
+        height: 10px;
+        display: inline-block;
+        border-radius: 999px;
+        flex-shrink: 0;
+    }
+
+    .insight-strip {
+        margin-bottom: 22px;
+        padding: 18px 22px;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 18px;
+    }
+
+    .insight-left {
+        display: flex;
+        align-items: center;
+        gap: 14px;
+        min-width: 0;
+    }
+
+    .insight-icon {
+        width: 42px;
+        height: 42px;
+        border-radius: 14px;
+        background: rgba(0, 113, 227, 0.10);
+        color: var(--apple-blue);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-weight: 900;
+        flex-shrink: 0;
+    }
+
+    .insight-title {
+        font-size: 17px;
+        font-weight: 800;
+        letter-spacing: -0.02em;
+        margin-bottom: 4px;
+    }
+
+    .insight-desc {
+        color: var(--text-secondary);
+        font-size: 14px;
+        line-height: 1.35;
+    }
+
+    .insight-kpis {
+        display: flex;
+        align-items: center;
+        gap: 14px;
+        flex-shrink: 0;
+    }
+
+    .mini-kpi {
+        padding: 10px 14px;
+        border-radius: 16px;
+        background: rgba(245, 245, 247, 0.82);
+        border: 1px solid rgba(0, 0, 0, 0.06);
+        text-align: right;
+        min-width: 108px;
+    }
+
+    .mini-kpi-label {
+        color: var(--text-secondary);
+        font-size: 11px;
+        font-weight: 700;
+        text-transform: uppercase;
+        letter-spacing: 0.04em;
+        margin-bottom: 4px;
+    }
+
+    .mini-kpi-value {
+        font-weight: 850;
+        font-size: 16px;
+        letter-spacing: -0.02em;
+        font-variant-numeric: tabular-nums;
+    }
+
+    .highlight {
+        color: var(--apple-blue);
+        font-weight: 800;
+    }
+
+    .table-card {
+        padding: 28px;
+        overflow: hidden;
+    }
+
+    .table-toolbar {
+        display: flex;
+        justify-content: space-between;
+        gap: 12px;
+        align-items: center;
+        margin-bottom: 14px;
+    }
+
+    .table-actions {
+        display: flex;
+        gap: 10px;
+        align-items: center;
+        flex-wrap: wrap;
+        justify-content: flex-end;
+    }
+
+    .search-input,
+    .sort-select {
+        border: 1px solid rgba(0,0,0,0.12);
+        border-radius: 999px;
+        padding: 10px 14px;
+        outline: none;
+        background: rgba(255,255,255,0.74);
+        color: var(--text-main);
+        font-size: 14px;
+    }
+
+    .search-input {
+        width: 230px;
+        max-width: 100%;
+    }
+
+    .sort-select {
+        min-width: 190px;
+        cursor: pointer;
+    }
+
+    .search-input:focus,
+    .sort-select:focus {
+        border-color: rgba(0, 113, 227, 0.55);
+        box-shadow: 0 0 0 4px rgba(0, 113, 227, 0.10);
+    }
+
+    .table-wrap {
+        overflow-x: auto;
+    }
+
+    table {
+        width: 100%;
+        border-collapse: collapse;
+        min-width: 820px;
+    }
+
+    th {
+        text-align: left;
+        color: var(--text-secondary);
+        font-size: 12px;
+        text-transform: uppercase;
+        letter-spacing: 0.06em;
+        padding: 14px 10px;
+        border-bottom: 1px solid var(--border);
+        user-select: none;
+    }
+
+    td {
+        padding: 16px 10px;
+        border-bottom: 1px solid var(--border);
+        font-size: 14px;
+        vertical-align: middle;
+        font-variant-numeric: tabular-nums;
+    }
+
+    tr:hover td {
+        background: rgba(0, 113, 227, 0.035);
+    }
+
+    .process-name {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        font-weight: 700;
+    }
+
+    .order-badge {
+        color: var(--text-secondary);
+        font-size: 12px;
+        background: rgba(0, 0, 0, 0.05);
+        padding: 3px 8px;
+        border-radius: 999px;
+        font-variant-numeric: tabular-nums;
+    }
+
+    .bar-wrap {
+        position: relative;
+        width: 170px;
+        height: 8px;
+        background: rgba(0, 0, 0, 0.06);
+        border-radius: 999px;
+        overflow: hidden;
+        display: inline-block;
+        margin-right: 10px;
+        vertical-align: middle;
+    }
+
+    .bar {
+        height: 100%;
+        min-width: 2px;
+        border-radius: 999px;
+    }
+
+    .percent-text {
+        color: var(--text-secondary);
+    }
+
+    .message {
+        margin-top: 18px;
+        padding: 14px 16px;
+        border-radius: 16px;
+        font-size: 14px;
+        display: none;
+    }
+
+    .message.error {
+        display: block;
+        background: var(--danger-bg);
+        color: var(--danger-text);
+    }
+
+    .message.info {
+        display: block;
+        background: rgba(0, 113, 227, 0.08);
+        color: #075ca8;
+    }
+
+    .footer {
+        color: var(--text-secondary);
+        font-size: 13px;
+        text-align: center;
+        margin-top: 28px;
+    }
+
+    code {
+        background: rgba(0, 0, 0, 0.06);
+        padding: 2px 6px;
+        border-radius: 6px;
+    }
+
+    @media print {
+        body {
+            background: #ffffff;
+        }
+
+        .nav {
+            position: static;
+        }
+
+        .nav-actions,
+        .secondary-btn,
+        .table-toolbar {
+            display: none !important;
+        }
+
+        .card {
+            box-shadow: none;
+            break-inside: avoid;
+        }
+    }
+
+    @media (max-width: 980px) {
+        .grid {
+            grid-template-columns: repeat(2, 1fr);
+        }
+
+        .chart-layout {
+            grid-template-columns: 1fr;
+        }
+
+        .legend {
+            max-height: 320px;
+        }
+
+        .insight-strip {
+            align-items: flex-start;
+            flex-direction: column;
+        }
+
+        .insight-kpis {
+            width: 100%;
+        }
+
+        .mini-kpi {
+            flex: 1;
+            text-align: left;
+        }
+    }
+
+    @media (max-width: 620px) {
+        .grid {
+            grid-template-columns: 1fr;
+        }
+
+        .landing-card {
+            padding: 30px 20px;
+        }
+
+        .metric-value {
+            font-size: 27px;
+        }
+
+        .table-toolbar {
+            flex-direction: column;
+            align-items: stretch;
+        }
+
+        .table-actions {
+            justify-content: stretch;
+        }
+
+        .search-input,
+        .sort-select {
+            width: 100%;
+        }
+
+        .insight-kpis {
+            flex-direction: column;
+        }
+
+        .mini-kpi {
+            width: 100%;
+        }
+
+        .legend-item {
+            grid-template-columns: 18px 36px minmax(90px, 1fr) auto;
+        }
+
+        .legend-percent {
+            display: none;
+        }
+    }
+</style>
+</head>
+
+<body>
+
+<nav class="nav">
+    <div class="nav-inner">
+        <div class="brand">Build Log Analyzer</div>
+        <div class="nav-actions">
+            <button id="backBtn" class="secondary-btn" style="display:none;">Choose Again</button>
+            <button id="saveBtn" class="secondary-btn" style="display:none;">Save Report</button>
+            <span id="navMeta" class="nav-meta">Local Tool</span>
+        </div>
+    </div>
+</nav>
+
+<section id="uploadPage" class="page active">
+    <div class="landing">
+        <div class="landing-card">
+            <div class="eyebrow">Build Log Analyzer</div>
+            <h1>Understand your<br>build time.</h1>
+
+            <div class="file-box">
+                <label id="dropArea" class="file-input-wrapper">
+                    <input id="logFileInput" type="file" accept=".log,.txt,*/*" />
+                    <span>Choose Your File</span>
+                </label>
+
+                <div id="selectedFile" class="selected-file">No file selected</div>
+            </div>
+
+            <button id="parseBtn" class="primary-btn" disabled>Analyze</button>
+
+            <div id="uploadMessage" class="message"></div>
+        </div>
+    </div>
+</section>
+
+<section id="reportPage" class="page">
+    <main class="container">
+        <section class="report-hero">
+            <div class="eyebrow">Execution Report</div>
+            <h1 class="report-title">Build performance,<br>clearly summarized.</h1>
+            <p id="reportSubtitle" class="report-subtitle"></p>
+        </section>
+
+        <section class="grid">
+            <div class="card metric">
+                <div class="metric-label">Build Status</div>
+                <div class="metric-value" id="statusMetric"></div>
+                <div class="metric-sub">Final summary block</div>
+            </div>
+
+            <div class="card metric">
+                <div class="metric-label">Total Execution Time</div>
+                <div class="metric-value" id="totalMetric"></div>
+                <div class="metric-sub" id="totalSecondsMetric"></div>
+            </div>
+
+            <div class="card metric">
+                <div class="metric-label">Process Items</div>
+                <div class="metric-value" id="processCountMetric"></div>
+                <div class="metric-sub" id="processSubMetric"></div>
+            </div>
+
+            <div class="card metric">
+                <div class="metric-label">Process Time Sum</div>
+                <div class="metric-value" id="sumMetric"></div>
+                <div class="metric-sub">Parsed process durations</div>
+            </div>
+        </section>
+
+        <section class="card chart-wide-card">
+            <h2 class="section-title">Time Distribution</h2>
+            <div class="chart-layout">
+                <div id="donutBox" class="donut-box"></div>
+                <div>
+                    <div class="legend-note">Shown in build order.</div>
+                    <div id="legendBox" class="legend"></div>
+                </div>
+            </div>
+        </section>
+
+        <section class="card insight-strip">
+            <div class="insight-left">
+                <div class="insight-icon">↗</div>
+                <div>
+                    <div id="insightTitle" class="insight-title"></div>
+                    <div id="insightDesc" class="insight-desc"></div>
+                </div>
+            </div>
+
+            <div class="insight-kpis">
+                <div class="mini-kpi">
+                    <div class="mini-kpi-label">Duration</div>
+                    <div id="insightDuration" class="mini-kpi-value"></div>
+                </div>
+                <div class="mini-kpi">
+                    <div class="mini-kpi-label">Share</div>
+                    <div id="insightShare" class="mini-kpi-value"></div>
+                </div>
+            </div>
+        </section>
+
+        <section class="card table-card">
+            <div class="table-toolbar">
+                <h2 class="section-title" style="margin-bottom:0;">Process Details</h2>
+
+                <div class="table-actions">
+                    <select id="sortSelect" class="sort-select">
+                        <option value="order">Build order</option>
+                        <option value="time-desc">Duration: high to low</option>
+                        <option value="time-asc">Duration: low to high</option>
+                    </select>
+                    <input id="searchInput" class="search-input" type="text" placeholder="Search process..." />
+                </div>
+            </div>
+
+            <div class="table-wrap">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Order</th>
+                            <th>Process</th>
+                            <th>Duration</th>
+                            <th>Seconds</th>
+                            <th>Share</th>
+                            <th>Line</th>
+                        </tr>
+                    </thead>
+                    <tbody id="processTableBody"></tbody>
+                </table>
+            </div>
+        </section>
+
+        <div class="footer">
+            lianze.xu@outlook.com
+        </div>
+    </main>
+</section>
+
+<script>
+let selectedFile = null;
+let currentParsedData = null;
+
+const TIME_PATTERN = /Total execution time:\s*(\d+)\s*hour\(s\)\s*(\d+)\s*minute\(s\)\s*(\d+)\s*second\(s\)/i;
+const PROCESS_FINISH_PATTERN = /\+\+\+\+\s*Finished execution of build Process\s*\[([^\]]+)\]/i;
+const BUILD_STATUS_PATTERN = /Build Status:\s*(\w+)/i;
+
+const uploadPage = document.getElementById("uploadPage");
+const reportPage = document.getElementById("reportPage");
+const logFileInput = document.getElementById("logFileInput");
+const selectedFileLabel = document.getElementById("selectedFile");
+const parseBtn = document.getElementById("parseBtn");
+const uploadMessage = document.getElementById("uploadMessage");
+const dropArea = document.getElementById("dropArea");
+const backBtn = document.getElementById("backBtn");
+const saveBtn = document.getElementById("saveBtn");
+const navMeta = document.getElementById("navMeta");
+const searchInput = document.getElementById("searchInput");
+const sortSelect = document.getElementById("sortSelect");
+
+function escapeHtml(value) {
+    return String(value ?? "")
+        .replaceAll("&", "&amp;")
+        .replaceAll("<", "&lt;")
+        .replaceAll(">", "&gt;")
+        .replaceAll('"', "&quot;")
+        .replaceAll("'", "&#039;");
+}
+
+function parseDurationToSeconds(line) {
+    const match = TIME_PATTERN.exec(line);
+    if (!match) return null;
+
+    const hours = Number(match[1]);
+    const minutes = Number(match[2]);
+    const seconds = Number(match[3]);
+
+    return hours * 3600 + minutes * 60 + seconds;
+}
+
+function formatSeconds(totalSeconds) {
+    const secondsNumber = Math.max(0, Number(totalSeconds || 0));
+    const h = Math.floor(secondsNumber / 3600);
+    const m = Math.floor((secondsNumber % 3600) / 60);
+    const s = secondsNumber % 60;
+
+    if (h > 0) {
+        return `${h}h ${String(m).padStart(2, "0")}m ${String(s).padStart(2, "0")}s`;
+    }
+
+    if (m > 0) {
+        return `${m}m ${String(s).padStart(2, "0")}s`;
+    }
+
+    return `${s}s`;
+}
+
+function percent(part, total) {
+    if (!total || total <= 0) return 0;
+    return part / total * 100;
+}
+
+function colorPalette(index) {
+    const colors = [
+        "#0071e3",
+        "#34c759",
+        "#ff9500",
+        "#ff3b30",
+        "#af52de",
+        "#5ac8fa",
+        "#ff2d55",
+        "#5856d6",
+        "#8e8e93",
+        "#30d158",
+        "#ffd60a",
+        "#64d2ff",
+        "#bf5af2",
+        "#ff9f0a"
+    ];
+    return colors[index % colors.length];
+}
+
+function polarToCartesian(cx, cy, r, angleDegrees) {
+    const angleRadians = (angleDegrees - 90) * Math.PI / 180.0;
+    return {
+        x: cx + r * Math.cos(angleRadians),
+        y: cy + r * Math.sin(angleRadians)
+    };
+}
+
+function donutSegmentPath(cx, cy, outerR, innerR, startAngle, endAngle) {
+    if (endAngle - startAngle >= 359.999) {
+        return `
+            M ${cx} ${cy - outerR}
+            A ${outerR} ${outerR} 0 1 1 ${cx} ${cy + outerR}
+            A ${outerR} ${outerR} 0 1 1 ${cx} ${cy - outerR}
+            M ${cx} ${cy - innerR}
+            A ${innerR} ${innerR} 0 1 0 ${cx} ${cy + innerR}
+            A ${innerR} ${innerR} 0 1 0 ${cx} ${cy - innerR}
+            Z
+        `;
+    }
+
+    const p1 = polarToCartesian(cx, cy, outerR, endAngle);
+    const p2 = polarToCartesian(cx, cy, outerR, startAngle);
+    const p3 = polarToCartesian(cx, cy, innerR, startAngle);
+    const p4 = polarToCartesian(cx, cy, innerR, endAngle);
+
+    const largeArc = endAngle - startAngle > 180 ? 1 : 0;
+
+    return `
+        M ${p1.x.toFixed(4)} ${p1.y.toFixed(4)}
+        A ${outerR} ${outerR} 0 ${largeArc} 0 ${p2.x.toFixed(4)} ${p2.y.toFixed(4)}
+        L ${p3.x.toFixed(4)} ${p3.y.toFixed(4)}
+        A ${innerR} ${innerR} 0 ${largeArc} 1 ${p4.x.toFixed(4)} ${p4.y.toFixed(4)}
+        Z
+    `;
+}
+
+function generateDonutSvg(processesInBuildOrder, totalSeconds) {
+    const visibleProcesses = processesInBuildOrder.filter(item => item.seconds > 0);
+
+    if (!visibleProcesses.length || totalSeconds <= 0) {
+        return `
+            <div class="empty-chart">
+                <div>No measurable execution time</div>
+            </div>
+        `;
+    }
+
+    const cx = 180;
+    const cy = 180;
+    const outerR = 150;
+    const innerR = 92;
+
+    let currentAngle = 0;
+    const paths = [];
+
+    visibleProcesses.forEach((item) => {
+        const angle = item.seconds / totalSeconds * 360;
+        const endAngle = currentAngle + angle;
+        const color = colorPalette(item.order - 1);
+        const title = `${item.order}. ${item.name} - ${formatSeconds(item.seconds)} - ${percent(item.seconds, totalSeconds).toFixed(2)}%`;
+
+        const pathD = donutSegmentPath(cx, cy, outerR, innerR, currentAngle, endAngle);
+
+        paths.push(`
+            <path d="${pathD}" fill="${color}">
+                <title>${escapeHtml(title)}</title>
+            </path>
+        `);
+
+        currentAngle = endAngle;
+    });
+
+    return `
+        <svg class="donut-svg" viewBox="0 0 360 360" role="img" aria-label="Build execution time donut chart">
+            ${paths.join("")}
+            <circle cx="${cx}" cy="${cy}" r="${innerR - 2}" fill="#f5f5f7"></circle>
+            <text x="${cx}" y="${cy - 6}" text-anchor="middle" class="donut-center-title">Total</text>
+            <text x="${cx}" y="${cy + 24}" text-anchor="middle" class="donut-center-value">${escapeHtml(formatSeconds(totalSeconds))}</text>
+        </svg>
+    `;
+}
+
+function parseLogText(text, fileName) {
+    const normalizedText = text.replace(/\r\n/g, "\n").replace(/\r/g, "\n");
+    const lines = normalizedText.split("\n");
+
+    const processes = [];
+    let totalSeconds = null;
+    let buildStatus = "UNKNOWN";
+
+    let pendingFinishedProcess = null;
+    let inSummaryBlock = false;
+
+    lines.forEach((line, index) => {
+        const lineNumber = index + 1;
+
+        const statusMatch = BUILD_STATUS_PATTERN.exec(line);
+        if (statusMatch) {
+            buildStatus = statusMatch[1].toUpperCase();
+            inSummaryBlock = true;
+            pendingFinishedProcess = null;
+            return;
+        }
+
+        const finishMatch = PROCESS_FINISH_PATTERN.exec(line);
+        if (finishMatch) {
+            pendingFinishedProcess = finishMatch[1].trim();
+            inSummaryBlock = false;
+            return;
+        }
+
+        const durationSeconds = parseDurationToSeconds(line);
+        if (durationSeconds !== null) {
+            if (inSummaryBlock) {
+                totalSeconds = durationSeconds;
+                inSummaryBlock = false;
+            } else if (pendingFinishedProcess) {
+                processes.push({
+                    order: processes.length + 1,
+                    name: pendingFinishedProcess,
+                    seconds: durationSeconds,
+                    line: lineNumber
+                });
+                pendingFinishedProcess = null;
+            }
+        }
+    });
+
+    const processSumSeconds = processes.reduce((sum, item) => sum + item.seconds, 0);
+
+    if (totalSeconds === null) {
+        totalSeconds = processSumSeconds;
+    }
+
+    return {
+        fileName,
+        generatedAt: new Date().toLocaleString(),
+        processes,
+        processSumSeconds,
+        totalSeconds,
+        buildStatus
+    };
+}
+
+function statusClass(status) {
+    const normalized = String(status || "").toUpperCase();
+
+    if (normalized === "SUCCESS") return "success";
+    if (["FAILED", "FAILURE", "ERROR"].includes(normalized)) return "failed";
+
+    return "unknown";
+}
+
+function getSortedProcessesForTable() {
+    if (!currentParsedData) return [];
+
+    const mode = sortSelect.value;
+    const items = [...currentParsedData.processes];
+
+    if (mode === "time-desc") {
+        items.sort((a, b) => {
+            if (b.seconds !== a.seconds) return b.seconds - a.seconds;
+            return a.order - b.order;
+        });
+    } else if (mode === "time-asc") {
+        items.sort((a, b) => {
+            if (a.seconds !== b.seconds) return a.seconds - b.seconds;
+            return a.order - b.order;
+        });
+    } else {
+        items.sort((a, b) => a.order - b.order);
+    }
+
+    return items;
+}
+
+function renderReport(parsed) {
+    currentParsedData = parsed;
+
+    const processesInBuildOrder = [...parsed.processes].sort((a, b) => a.order - b.order);
+    const totalSeconds = parsed.totalSeconds;
+    const processSumSeconds = parsed.processSumSeconds;
+
+    const nonzeroCount = parsed.processes.filter(item => item.seconds > 0).length;
+    const zeroCount = parsed.processes.filter(item => item.seconds === 0).length;
+
+    const topProcess = [...parsed.processes].sort((a, b) => {
+        if (b.seconds !== a.seconds) return b.seconds - a.seconds;
+        return a.order - b.order;
+    })[0];
+
+    document.getElementById("reportSubtitle").innerHTML =
+        `Parsed from <code>${escapeHtml(parsed.fileName)}</code>.`;
+
+    document.getElementById("statusMetric").innerHTML =
+        `<span class="status ${statusClass(parsed.buildStatus)}">${escapeHtml(parsed.buildStatus)}</span>`;
+
+    document.getElementById("totalMetric").textContent = formatSeconds(totalSeconds);
+    document.getElementById("totalSecondsMetric").textContent = `${totalSeconds} seconds`;
+
+    document.getElementById("processCountMetric").textContent = parsed.processes.length;
+    document.getElementById("processSubMetric").textContent = `${nonzeroCount} non-zero, ${zeroCount} zero-second`;
+
+    document.getElementById("sumMetric").textContent = formatSeconds(processSumSeconds);
+
+    document.getElementById("donutBox").innerHTML = generateDonutSvg(processesInBuildOrder, totalSeconds);
+
+    const legendHtml = processesInBuildOrder
+        .filter(item => item.seconds > 0)
+        .map((item) => {
+            const color = colorPalette(item.order - 1);
+            const pct = percent(item.seconds, totalSeconds);
+
+            return `
+                <div class="legend-item">
+                    <span class="dot" style="background:${color};"></span>
+                    <span class="legend-index">#${item.order}</span>
+                    <span class="legend-name">${escapeHtml(item.name)}</span>
+                    <span class="legend-time">${escapeHtml(formatSeconds(item.seconds))}</span>
+                    <span class="legend-percent">${pct.toFixed(2)}%</span>
+                </div>
+            `;
+        })
+        .join("");
+
+    document.getElementById("legendBox").innerHTML = legendHtml || `
+        <div class="legend-item">
+            <span class="legend-name">No non-zero process duration found.</span>
+        </div>
+    `;
+
+    if (topProcess) {
+        const topPct = percent(topProcess.seconds, totalSeconds);
+
+        document.getElementById("insightTitle").innerHTML =
+            `Longest step: <span class="highlight">#${topProcess.order} ${escapeHtml(topProcess.name)}</span>`;
+
+        document.getElementById("insightDesc").innerHTML =
+            `Step <strong>${topProcess.order}</strong> in build order, <strong>${topPct.toFixed(2)}%</strong> of total execution time.`;
+
+        document.getElementById("insightDuration").textContent = formatSeconds(topProcess.seconds);
+        document.getElementById("insightShare").textContent = `${topPct.toFixed(2)}%`;
+    } else {
+        document.getElementById("insightTitle").innerHTML = `No valid process found`;
+        document.getElementById("insightDesc").textContent = "No process data available.";
+        document.getElementById("insightDuration").textContent = "-";
+        document.getElementById("insightShare").textContent = "-";
+    }
+
+    sortSelect.value = "order";
+    searchInput.value = "";
+    renderTable();
+
+    navMeta.textContent = parsed.generatedAt;
+    uploadPage.classList.remove("active");
+    reportPage.classList.add("active");
+    backBtn.style.display = "";
+    saveBtn.style.display = "";
+    window.scrollTo(0, 0);
+}
+
+function renderTable() {
+    if (!currentParsedData) return;
+
+    const keyword = searchInput.value.trim().toLowerCase();
+
+    const filtered = getSortedProcessesForTable().filter(item =>
+        item.name.toLowerCase().includes(keyword)
+    );
+
+    const rowsHtml = filtered.map((item) => {
+        const color = colorPalette(item.order - 1);
+        const pct = percent(item.seconds, currentParsedData.totalSeconds);
+
+        return `
+            <tr>
+                <td><span class="order-badge">#${item.order}</span></td>
+                <td>
+                    <div class="process-name">
+                        <span class="dot" style="background:${color};"></span>
+                        <span>${escapeHtml(item.name)}</span>
+                    </div>
+                </td>
+                <td>${escapeHtml(formatSeconds(item.seconds))}</td>
+                <td>${item.seconds}</td>
+                <td>
+                    <div class="bar-wrap">
+                        <div class="bar" style="width:${pct.toFixed(4)}%; background:${color};"></div>
+                    </div>
+                    <span class="percent-text">${pct.toFixed(2)}%</span>
+                </td>
+                <td>${item.line ?? ""}</td>
+            </tr>
+        `;
+    }).join("");
+
+    document.getElementById("processTableBody").innerHTML = rowsHtml;
+}
+
+function setMessage(type, text) {
+    uploadMessage.className = "message";
+    uploadMessage.textContent = "";
+
+    if (!type || !text) return;
+
+    uploadMessage.classList.add(type);
+    uploadMessage.textContent = text;
+}
+
+function handleSelectedFile(file) {
+    selectedFile = file || null;
+
+    if (!selectedFile) {
+        selectedFileLabel.textContent = "No file selected";
+        parseBtn.disabled = true;
+        return;
+    }
+
+    selectedFileLabel.textContent = selectedFile.name;
+    parseBtn.disabled = false;
+    setMessage("", "");
+}
+
+function readFileAsText(file) {
+    return new Promise((resolve, reject) => {
+        const reader = new FileReader();
+
+        reader.onload = () => resolve(String(reader.result || ""));
+        reader.onerror = () => reject(reader.error || new Error("File reading failed."));
+
+        reader.readAsText(file);
+    });
+}
+
+async function parseSelectedFile() {
+    if (!selectedFile) {
+        setMessage("error", "Please choose a log file first.");
+        return;
+    }
+
+    try {
+        parseBtn.disabled = true;
+        parseBtn.textContent = "Analyzing...";
+        setMessage("info", "Analyzing locally in your browser.");
+
+        const text = await readFileAsText(selectedFile);
+        const parsed = parseLogText(text, selectedFile.name);
+
+        if (!parsed.processes.length) {
+            setMessage(
+                "error",
+                "No build process was found. Please check whether the log contains: Finished execution of build Process [XXX]."
+            );
+            return;
+        }
+
+        renderReport(parsed);
+    } catch (error) {
+        console.error(error);
+        setMessage("error", "Analysis failed: " + error.message);
+    } finally {
+        parseBtn.disabled = false;
+        parseBtn.textContent = "Analyze";
+    }
+}
+
+function resetToUploadPage() {
+    reportPage.classList.remove("active");
+    uploadPage.classList.add("active");
+    backBtn.style.display = "none";
+    saveBtn.style.display = "none";
+    navMeta.textContent = "Local Tool";
+    window.scrollTo(0, 0);
+}
+
+function saveReportAsHtml() {
+    if (!currentParsedData) return;
+
+    const clonedDoc = document.documentElement.cloneNode(true);
+
+    const clonedUploadPage = clonedDoc.querySelector("#uploadPage");
+    const clonedReportPage = clonedDoc.querySelector("#reportPage");
+    const clonedBackBtn = clonedDoc.querySelector("#backBtn");
+    const clonedSaveBtn = clonedDoc.querySelector("#saveBtn");
+    const clonedNavMeta = clonedDoc.querySelector("#navMeta");
+
+    if (clonedUploadPage) clonedUploadPage.remove();
+
+    if (clonedReportPage) {
+        clonedReportPage.classList.add("active");
+        clonedReportPage.style.display = "block";
+    }
+
+    if (clonedBackBtn) clonedBackBtn.remove();
+    if (clonedSaveBtn) clonedSaveBtn.remove();
+
+    if (clonedNavMeta) {
+        clonedNavMeta.textContent = currentParsedData.generatedAt;
+    }
+
+    clonedDoc.querySelectorAll("script").forEach(script => script.remove());
+
+    const htmlText = "<!DOCTYPE html>\n" + clonedDoc.outerHTML;
+    const blob = new Blob([htmlText], { type: "text/html;charset=utf-8" });
+    const url = URL.createObjectURL(blob);
+
+    const safeFileName = currentParsedData.fileName
+        .replace(/\.[^/.]+$/, "")
+        .replace(/[\\/:*?"<>|]/g, "_");
+
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = `${safeFileName}_build_time_report.html`;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+
+    URL.revokeObjectURL(url);
+}
+
+logFileInput.addEventListener("change", event => {
+    const file = event.target.files && event.target.files[0];
+    handleSelectedFile(file);
+});
+
+parseBtn.addEventListener("click", parseSelectedFile);
+
+backBtn.addEventListener("click", resetToUploadPage);
+
+saveBtn.addEventListener("click", saveReportAsHtml);
+
+searchInput.addEventListener("input", renderTable);
+
+sortSelect.addEventListener("change", renderTable);
+
+["dragenter", "dragover"].forEach(eventName => {
+    dropArea.addEventListener(eventName, event => {
+        event.preventDefault();
+        event.stopPropagation();
+        dropArea.classList.add("dragover");
+    });
+});
+
+["dragleave", "drop"].forEach(eventName => {
+    dropArea.addEventListener(eventName, event => {
+        event.preventDefault();
+        event.stopPropagation();
+        dropArea.classList.remove("dragover");
+    });
+});
+
+dropArea.addEventListener("drop", event => {
+    const file = event.dataTransfer.files && event.dataTransfer.files[0];
+    if (file) {
+        handleSelectedFile(file);
+    }
+});
+</script>
+
+</body>
+</html>
